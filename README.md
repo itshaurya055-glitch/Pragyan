@@ -1,532 +1,289 @@
-# 🚀 Mission Copilot — SIH 2026
+# Pragyan
 
-> **AI-Powered Lunar Rover Autonomous Navigation & Telemetry Platform**  
-> Built for Smart India Hackathon 2026
+**AI-Powered Lunar Rover Autonomous Navigation & Telemetry Mission Copilot**
 
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![Three.js](https://img.shields.io/badge/Three.js-r185-000000?logo=three.js&logoColor=white)](https://threejs.org)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+Pragyan is a full-stack lunar rover simulation, telemetry monitoring, anomaly detection, and autonomous decision-support platform. It combines real lunar elevation data (DEM), Bekker-Wong terramechanics, A\* pathfinding, an online NumPy GRU model, Isolation Forest anomaly detection, and an optional NVIDIA NIM (LLaMA-3.3-70B) AI Copilot with an interactive 3D Three.js frontend.
 
----
-
-## 📋 Table of Contents
-
-- [Overview](#-overview)
-- [Key Features](#-key-features)
-- [System Architecture](#-system-architecture)
-- [Project Structure](#-project-structure)
-- [DEM Data (Moon Terrain)](#-dem-data-moon-terrain)
-- [Installation & Setup](#-installation--setup)
-- [Running the Application](#-running-the-application)
-- [API Reference](#-api-reference)
-- [How It Works](#-how-it-works)
-- [Frontend Controls](#-frontend-controls)
-- [Tech Stack](#-tech-stack)
-- [Team Notes & Configuration](#-team-notes--configuration)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.188-000000?logo=three.js&logoColor=white)](https://threejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
 
-## 🌕 Overview
+## Table of Contents
 
-**Mission Copilot** is a full-stack simulation and monitoring platform for a lunar rover. It combines:
-
-- **Real NASA DEM terrain data** (from the Lunar Reconnaissance Orbiter) rendered as an interactive 3D mesh
-- **Bekker-Wong terramechanics physics** to model how a rover wheel behaves on lunar regolith (dust/soil)
-- **A\* pathfinding** that routes the rover around slopes too steep to safely climb
-- **Online GRU Neural Network** that learns terrain traversal cost corrections in real-time during the mission
-- **Random Forest anomaly detection** on live telemetry for fault detection
-- **NVIDIA NIM / LLaMA-3 AI Copilot** that reasons autonomously when faults are detected and takes corrective action (replan, mode change, hibernate)
-
-The system is designed for a **hackathon demo** setting — everything runs locally, falls back gracefully without a real DEM, and exposes clean REST + WebSocket APIs.
-
----
-
-## ✨ Key Features
-
-| Feature | Description |
-|---|---|
-| 🌍 **Real Lunar DEM** | Loads NASA LRO LOLA GeoTIFF elevation data, resampled to a 128×128 physics grid |
-| ⚛️ **Bekker-Wong Physics** | Accurate lunar soil pressure-sinkage, slip ratio, and sinkage depth calculations |
-| 🗺️ **A\* Pathfinding** | Avoids steep/impassable slopes; re-routes in real-time when hazards are detected |
-| 🧠 **Online GRU RNN** | Zero-dependency NumPy GRU that learns residual traversal cost corrections live |
-| 🤖 **AI Agent (NVIDIA NIM)** | LLaMA-3.3-70B agent that autonomously analyzes anomalies and triggers replans |
-| 📡 **Live Telemetry** | WebSocket stream: battery, motor temps (4 wheels), tilt, wheel slip, comms signal |
-| 🔴 **Fault Injection** | One-click inject motor overheat, battery drain, comms dropout for live demos |
-| 🎨 **3D Visualization** | Three.js interactive terrain with rover animation, slope heatmaps, traversability overlays |
-| 📊 **Dashboard** | React + Recharts live chart dashboard with anomaly alerts and mission log |
-| 🛡️ **FDIR System** | Automated Fault Detection, Isolation & Recovery (mode switching + path replanning) |
+- [Features](#features)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+- [API Reference](#api-reference)
+- [3D Terrain Viewer Controls](#3d-terrain-viewer-controls)
+- [Lunar DEM Data](#lunar-dem-data)
+- [Deployment (Render)](#deployment-render)
+- [Further Documentation](#further-documentation)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
-## 🏗️ System Architecture
+## Features
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         MISSION COPILOT SYSTEM                          │
-├──────────────────────────┬──────────────────────────────────────────────┤
-│      BACKEND (Python)    │           FRONTEND (React + Three.js)        │
-│                          │                                              │
-│  ┌────────────────────┐  │   ┌──────────────────┐  ┌─────────────────┐ │
-│  │  DEM Processor     │  │   │  terrain.html    │  │  index.html     │ │
-│  │  (GeoTIFF→Grid)    │──┼──▶│  3D Terrain View │  │  Telemetry HUD  │ │
-│  └────────────────────┘  │   │  Rover Animation │  │  Chart Dashboard│ │
-│           │              │   │  Overlay Modes   │  │  Fault Inject   │ │
-│           ▼              │   └──────────────────┘  └─────────────────┘ │
-│  ┌────────────────────┐  │                │                │            │
-│  │  Bekker-Wong       │  │                └────────────────┘            │
-│  │  Physics Engine    │  │                         │                    │
-│  └────────────────────┘  │              WebSocket + REST API            │
-│           │              │                         │                    │
-│           ▼              │   ┌─────────────────────┴──────────────────┐ │
-│  ┌────────────────────┐  │   │        FastAPI Backend (main.py)        │ │
-│  │  A* Pathfinder     │◀─┼───│  /ws/telemetry  /api/terrain           │ │
-│  └────────────────────┘  │   │  /api/path      /api/inject_fault      │ │
-│           │              │   │  /api/agent/chat  /api/rnn/state        │ │
-│           ▼              │   └────────────────────────────────────────┘ │
-│  ┌────────────────────┐  │                         │                    │
-│  │  Online GRU RNN    │  │              ┌──────────┴─────────┐          │
-│  │  (terrain_rnn.py)  │  │              │                    │          │
-│  └────────────────────┘  │   ┌──────────────────┐  ┌─────────────────┐ │
-│           │              │   │  Anomaly Detector │  │  AI Agent       │ │
-│           ▼              │   │  (Random Forest)  │  │  (NVIDIA NIM /  │ │
-│  ┌────────────────────┐  │   └──────────────────┘  │  LLaMA-3.3-70B) │ │
-│  │  Telemetry Gen     │  │                          └─────────────────┘ │
-│  │  (telemetry.py)    │  │                                              │
-│  └────────────────────┘  │                                              │
-└──────────────────────────┴──────────────────────────────────────────────┘
+- **Lunar DEM Processing (`dem_processor.py`)** — Loads GeoTIFF elevation data (`data/dem.tif`) via `rasterio`, resamples to a `128x128` grid (configurable), computes slope using geographic pixel spacing, and generates a deterministic `SOFT` / `MEDIUM` / `FIRM` regolith soil map. Automatically falls back to a synthetic crater DEM if `data/dem.tif` is missing.
+- **Bekker-Wong Terramechanics (`lunar_physics.py`)** — Models wheel-regolith interaction under lunar gravity ($1.62\,\text{m/s}^2$) including sinkage depth, slip ratio, and traversal cost.
+- **A\* Pathfinding (`pathfinding.py`)** — Computes safe rover paths over the physics-based cost grid and supports emergency replanning with a tightened `15°` slope limit.
+- **Online Terrain GRU RNN (`terrain_rnn.py`)** — Zero-dependency pure-NumPy GRU (`hidden_size=16`) that learns residual traversal cost corrections online from live telemetry, with periodic experience replay every 50 ticks.
+- **Anomaly Detection (`anomaly_detector.py`)** — Pre-trained scikit-learn **Isolation Forest** + `StandardScaler` scoring live telemetry values and deltas to flag abnormal rover behavior.
+- **FDIR & AI Mission Copilot (`agent.py`)** — Automated Fault Detection, Isolation, and Recovery switching rover modes (`NOMINAL`, `COOL_DOWN`, `HIBERNATION`, `HAZARD_BYPASS`), backed by an NVIDIA NIM (`meta/llama-3.3-70b-instruct`) agent with tool calling and a deterministic local fallback when no API key is set.
+- **Fault Injection (`telemetry.py`)** — Live demo fault triggers for `motor_temp_spike`, `battery_drain`, `comms_dropout`, and `tilt_spike`.
+- **Interactive Web Interface (`code/`)** — React 19 + TypeScript + Vite + Tailwind CSS v4 mission control UI featuring a 3D rover view, live WebSocket telemetry, fault injection, AI copilot chat, and a standalone Three.js terrain viewer (`code/public/terrain.html`).
+
+---
+
+## Architecture
+
+```text
+                    +----------------------------------+
+                    |   Frontend (code/ - React + TS)  |
+                    |  Mission Control UI + Rover 3D   |
+                    |  Standalone Terrain View (3D)    |
+                    +----------------+-----------------+
+                                     |
+                          REST API + WebSocket
+                         (/api/*, /ws/telemetry)
+                                     |
+                    +----------------v-----------------+
+                    |     Backend (backend/main.py)    |
+                    |             FastAPI              |
+                    +---+--------+--------+--------+---+
+                        |        |        |        |
+            +-----------+   +----+   +----+   +----+-----------+
+            |               |        |        |                |
+            v               v        v        v                v
+      DEM Processor   Bekker-Wong  A* Path  Online GRU    Isolation Forest
+      (rasterio)      Physics      Finder   (NumPy RNN)   Anomaly Detector
+            |               |        |        |                |
+            +---------------+--------+--------+----------------+
+                                     |
+                          +----------v----------+
+                          |  AI Agent (agent.py)|
+                          |  NVIDIA NIM / Mock  |
+                          +---------------------+
 ```
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
-SIH_2026/
-│
-├── 📄 README.md                          ← You are here
-├── 📄 SYSTEM_ARCHITECTURE_AND_MODELS.md  ← Deep dive: physics, math, ML models
-├── 📄 check_dem.py                       ← Validate a downloaded DEM file
-├── 📄 .env                               ← API keys (NVIDIA NIM key here)
-├── 📄 .gitignore
-│
-├── 📁 backend/                           ← Python FastAPI backend
-│   ├── main.py                           ← FastAPI app & WebSocket telemetry loop
-│   ├── telemetry.py                      ← Rover sensor simulator + fault injection
-│   ├── dem_processor.py                  ← GeoTIFF DEM loader + slope/cost grid
-│   ├── pathfinding.py                    ← A* over physics cost grid
-│   ├── lunar_physics.py                  ← Bekker-Wong terramechanics engine
-│   ├── terrain_rnn.py                    ← Online GRU RNN (pure NumPy)
-│   ├── anomaly_detector.py               ← Random Forest anomaly classifier
-│   ├── agent.py                          ← NVIDIA NIM / LLaMA-3 AI Copilot agent
-│   ├── generate_test_dem.py              ← Generates synthetic fallback DEM
-│   └── requirements.txt                  ← Python dependencies
-│
-├── 📁 frontend/                          ← React + Vite frontend
-│   ├── index.html                        ← Telemetry chart dashboard
-│   ├── terrain.html                      ← 3D Three.js terrain viewer
+```text
+Pragyan/
+├── backend/
+│   ├── main.py                 # FastAPI app, REST endpoints, WebSocket loop, FDIR
+│   ├── telemetry.py            # Rover telemetry simulator & fault injection
+│   ├── dem_processor.py        # GeoTIFF DEM loader, slope & soil cost grid
+│   ├── lunar_physics.py        # Bekker-Wong terramechanics model
+│   ├── pathfinding.py          # A* pathfinding over physics cost grid
+│   ├── terrain_rnn.py          # Pure-NumPy online GRU RNN
+│   ├── anomaly_detector.py     # Isolation Forest anomaly detector
+│   ├── agent.py                # NVIDIA NIM (LLaMA-3.3-70B) agent + fallback
+│   ├── generate_test_dem.py    # Synthetic crater DEM generator (fallback)
+│   ├── models/                 # Saved Isolation Forest & scaler (.joblib)
+│   └── requirements.txt        # Python dependencies
+├── code/                       # React 19 + TypeScript + Vite + Three.js frontend
 │   ├── src/
-│   │   ├── App.jsx                       ← Main React dashboard app
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
+│   │   ├── App.tsx             # Main mission control dashboard & WebSocket client
+│   │   ├── Rover.tsx           # Interactive 3D rover component
+│   │   ├── MissionSections.tsx # Capabilities, modes, safety & demo sections
+│   │   └── main.tsx            # Entry point
+│   ├── public/
+│   │   └── terrain.html        # Standalone Three.js 3D terrain & overlay viewer
 │   ├── package.json
-│   └── vite.config.js
-│
-├── 📁 data/                              ← Place your DEM file here
-│   └── dem.tif                           ← (Not committed) Your real lunar DEM
-│
-└── 📁 ml/                                ← ML documentation and notes
-    └── README.md
+│   └── vite.config.ts
+├── data/
+│   └── dem.tif                 # Included lunar DEM GeoTIFF (~6.4 MB)
+├── ml/
+│   └── README.md               # ML & data notes
+├── check_dem.py                # CLI validator for custom GeoTIFF DEM files
+├── render.yaml                 # Render deployment blueprint (backend + static site)
+├── SYSTEM_ARCHITECTURE_AND_MODELS.md
+├── LICENSE
+└── README.md
 ```
 
 ---
 
-## 🌕 DEM Data (Moon Terrain)
-
-This project uses **real NASA lunar elevation data** (Digital Elevation Model / DEM) from the **Lunar Reconnaissance Orbiter (LRO) LOLA** instrument. You must download a DEM file to visualize real lunar terrain.
-
-### 🔗 Download the DEM
-
-**Primary Source (Recommended):**  
-👉 **[Moon LRO LOLA DEM 118m/pixel — USGS Astrogeology](https://astrogeology.usgs.gov/search/map/moon_lro_lola_dem_118m#open)**
-
-This is the global lunar DEM from NASA's LRO LOLA laser altimeter — the most accurate publicly available lunar elevation dataset.
-
-> ⚠️ **The global file is very large (~4GB).** For a hackathon demo, it is recommended to use a **regional crater DEM** instead.
-
-### 🌑 Recommended Regional DEMs (Smaller, Faster)
-
-Search the **[USGS Astropedia Catalog](https://astrogeology.usgs.gov/search)** for:
-- **"Moon LRO NAC DEM Aitken Crater"** — good demo size  
-  Direct link: [Aitken Crater NAC DEM](https://astrogeology.usgs.gov/search/map/Moon/LMMP/AitkenCrater/Moon_LRO_NAC_DEM_Aitken_Crater_17S173E_150cmp)
-- **"Moon LRO NAC DEM Shackleton Crater"** — South Pole region
-- **"Moon LRO NAC DEM Tycho Crater"** — high-relief, great for demo
-
-Download the **`.tif`** file from any of these pages.
-
-### ✅ Validate the DEM
-
-Before running the backend, validate that your DEM file is compatible:
-
-```bash
-python check_dem.py path/to/your/downloaded_dem.tif
-```
-
-Expected output:
-```
-✅ DEM loaded successfully
-   Elevation range: -2134.0 m to 1890.5 m
-   Slope range:     0.0° to 42.3°
-   Grid size:       128 × 128 resampled
-```
-
-Fix any issues reported here before continuing.
-
-### 📂 Place the DEM File
-
-Once validated, copy the `.tif` file to:
-
-```
-data/dem.tif
-```
-
-**No DEM file? No problem!**  
-The backend **automatically falls back** to a built-in synthetic crater DEM (`backend/test_data/synthetic_crater_dem.tif`) — everything still runs. Just swap in the real file when ready; no code changes needed.
-
----
-
-## 🛠️ Installation & Setup
+## Quick Start
 
 ### Prerequisites
 
-| Tool | Version | Download |
-|---|---|---|
-| Python | 3.10+ | [python.org](https://python.org) |
-| Node.js | 18+ | [nodejs.org](https://nodejs.org) |
-| Git | Any | [git-scm.com](https://git-scm.com) |
+- **Python** 3.11+ (3.10+ supported locally; Render is pinned to `3.11.9`)
+- **Node.js** 18+ and npm
+- **Git**
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/itshaurya055-glitch/SIH_2026.git
-cd SIH_2026
+git clone https://github.com/itshaurya055-glitch/Pragyan.git
+cd Pragyan
 ```
 
-### 2. Backend Setup
+### 2. Start the Backend
 
 ```bash
 cd backend
 pip install -r requirements.txt
-```
-
-**requirements.txt includes:**
-```
-fastapi==0.111.0
-uvicorn[standard]==0.30.1
-websockets==12.0
-pydantic==2.7.4
-numpy
-rasterio          ← reads GeoTIFF DEM files
-scikit-learn      ← Random Forest anomaly detector
-scipy
-joblib
-openai            ← NVIDIA NIM / OpenAI API client
-python-dotenv
-```
-
-### 3. Frontend Setup
-
-```bash
-cd frontend
-npm install
-```
-
-### 4. Configure API Keys (Optional)
-
-The AI Copilot agent uses **NVIDIA NIM** (free tier available). Without a key, it falls back to a built-in rule-based decision engine.
-
-Create a `.env` file in the project root:
-
-```env
-# .env — do NOT commit this file
-NVIDIA_API_KEY=nvapi-your-key-here
-```
-
-Get a free NVIDIA NIM API key at: [https://build.nvidia.com](https://build.nvidia.com)
-
----
-
-## ▶️ Running the Application
-
-### Step 1: Start the Backend
-
-```bash
-cd backend
 uvicorn main:app --reload --port 8000
 ```
 
-**On Windows PowerShell (with custom DEM path):**
-```powershell
-$env:DEM_PATH="../data/dem.tif"; uvicorn main:app --reload --port 8000
-```
+Backend URLs:
+- API base: `http://127.0.0.1:8000`
+- Health check: `http://127.0.0.1:8000/api/status`
+- Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`
 
-**On Windows PowerShell (with custom grid size):**
-```powershell
-$env:GRID_SIZE="256"; uvicorn main:app --reload --port 8000
-```
+### 3. Start the Frontend
 
-Backend will be live at:
-- **API**: `http://localhost:8000`
-- **Health Check**: `http://localhost:8000/api/status`
-- **Interactive API Docs**: `http://localhost:8000/docs`
-
-### Step 2: Start the Frontend
+In a second terminal:
 
 ```bash
-cd frontend
+cd code
+npm install
 npm run dev
 ```
 
-Frontend dev server will start at: `http://localhost:5173`
+By default, Vite serves the app on `http://localhost:8443` (or the port set in `PORT`).
+To open the 3D terrain viewer directly, navigate to `/terrain.html` on the frontend server (e.g. `http://localhost:8443/terrain.html`).
 
-### Step 3: Open the Dashboards
+### 4. Optional: Enable the AI Copilot
 
-| Dashboard | URL | Description |
-|---|---|---|
-| **3D Terrain Viewer** | `frontend/terrain.html` | Open directly in browser |
-| **Telemetry Dashboard** | `http://localhost:5173` | React + Vite dev server |
-| **Legacy Dashboard** | `frontend/index.html` | Open directly in browser |
+Without an API key, the agent runs automatically in deterministic local fallback mode. To enable live LLaMA-3.3-70B reasoning via [NVIDIA NIM](https://build.nvidia.com), create a `.env` file in the repository root:
 
-> **Tip:** Open `terrain.html` directly in Chrome/Firefox — it talks directly to the FastAPI backend on port 8000. No Vite server needed for it.
+```env
+NVIDIA_API_KEY=nvapi-your-key-here
+```
+
+> `.env` is already listed in `.gitignore` and should never be committed.
 
 ---
 
-## 📡 API Reference
+## Configuration
+
+### Backend Environment Variables
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `DEM_PATH` | `../data/dem.tif` | Path to the GeoTIFF DEM file (falls back to synthetic crater DEM if missing) |
+| `GRID_SIZE` | `128` | Resampled elevation/physics grid resolution (`GRID_SIZE × GRID_SIZE`) |
+| `NVIDIA_API_KEY` | *(unset)* | Optional NVIDIA NIM API key for live AI Copilot reasoning |
+
+### Frontend Environment Variables
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `VITE_API_URL` | `http://127.0.0.1:8000` | Base HTTP URL for the FastAPI backend (WebSocket URL is derived automatically) |
+| `PORT` | `8443` | Dev/preview server port |
+
+**PowerShell example (custom DEM / grid size):**
+
+```powershell
+$env:DEM_PATH="../data/dem.tif"; $env:GRID_SIZE="128"; uvicorn main:app --reload --port 8000
+```
+
+---
+
+## API Reference
 
 ### WebSocket
 
 | Endpoint | Description |
-|---|---|
-| `ws://localhost:8000/ws/telemetry` | Live telemetry stream (1 reading/second) |
+| :--- | :--- |
+| `WS /ws/telemetry` | Live telemetry stream (1 reading/sec) including battery, 4-wheel motor temps, tilt, slip, soil type, RNN correction, anomaly score, mode, and path progress |
 
-**Sample telemetry message:**
-```json
-{
-  "tick": 42,
-  "timestamp": "2026-09-20T14:30:00Z",
-  "battery_pct": 87.3,
-  "motor_temp": { "front_left": 38.2, "front_right": 36.1, "rear_left": 37.8, "rear_right": 35.9 },
-  "chassis_pitch": 3.4,
-  "chassis_roll": 1.2,
-  "tilt_deg": 4.1,
-  "wheel_slip_pct": 18.5,
-  "comms_signal": 72.0,
-  "grid_pos": [32, 64],
-  "soil_type": "MEDIUM",
-  "rnn_correction": 0.012,
-  "anomaly": { "is_anomaly": false, "anomaly_score": 0.04 },
-  "mode": "NOMINAL"
-}
-```
-
-### REST API
+### REST Endpoints
 
 | Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/status` | Health check + connected clients + RNN step count |
-| `GET` | `/api/terrain` | Heightmap + soil map + slip map (JSON arrays) |
-| `GET` | `/api/terrain/physics?row=64&col=64` | Full Bekker-Wong physics breakdown for one grid cell |
-| `GET` | `/api/rnn/state` | GRU RNN learning metrics (before/after MAE, improvement %) |
-| `POST` | `/api/path` | Compute A\* path from start to goal |
-| `GET` | `/api/path` | Get current active rover path |
-| `GET` | `/api/mission_log` | Recent anomaly event log |
-| `POST` | `/api/inject_fault` | Inject a telemetry fault for demo |
-| `POST` | `/api/mode` | Manually set rover system mode |
-| `POST` | `/api/reset_battery` | Reset battery to 95% (demo reset) |
-| `POST` | `/api/agent/chat` | Chat with the AI Mission Copilot |
-| `GET` | `/api/agent/decisions` | View AI agent decision history |
+| :--- | :--- | :--- |
+| `GET` | `/api/status` | Health check, connected clients, active DEM source, grid size, agent status, RNN step count |
+| `GET` | `/api/terrain` | Heightmap, soil map, and slip map payloads for rendering |
+| `GET` | `/api/terrain/physics?row=64&col=64` | Full Bekker-Wong physics breakdown and RNN correction for a single cell |
+| `GET` | `/api/rnn/state` | Online GRU learning metrics (before/after MAE, improvement %, step count) |
+| `POST` | `/api/path` | Compute an A\* path (`start_row`, `start_col`, `goal_row`, `goal_col`) |
+| `GET` | `/api/path` | Get the rover's currently active path and waypoint count |
+| `GET` | `/api/mission_log?limit=50` | Recent anomaly log entries |
+| `POST` | `/api/inject_fault` | Inject a fault (`motor_temp_spike`, `battery_drain`, `comms_dropout`, `tilt_spike`) |
+| `POST` | `/api/mode` | Manually set rover mode (`NOMINAL`, `COOL_DOWN`, `HIBERNATION`, `HAZARD_BYPASS`) |
+| `POST` | `/api/reset_battery` | Recharge battery to `95%`, clear active faults, and reset mode to `NOMINAL` |
+| `POST` | `/api/agent/chat` | Send a message to the AI Mission Copilot |
+| `GET` | `/api/agent/decisions` | Retrieve autonomous agent decision history |
 
-### Inject a Fault (Example)
+### Example: Inject a Fault
 
 ```bash
-curl -X POST http://localhost:8000/api/inject_fault \
+curl -X POST http://127.0.0.1:8000/api/inject_fault \
   -H "Content-Type: application/json" \
   -d '{"fault_type": "motor_temp_spike", "target": "front_left", "magnitude": 2.0, "duration_ticks": 30}'
 ```
 
-**Available fault types:**
-- `motor_temp_spike` — heats a specific wheel motor
-- `battery_drain` — accelerates battery discharge
-- `comms_dropout` — degrades communications signal
-- `tilt_hazard` — simulates rover entering a steep slope
+---
+
+## 3D Terrain Viewer Controls
+
+Available at `/terrain.html` (supports `?api=<backend-url>` when pointing at a remote backend):
+
+| Action | Control |
+| :--- | :--- |
+| Set rover goal & compute A\* path | Click anywhere on the terrain mesh |
+| Cycle overlays (Height → Slip → Soil → Learned) | On-screen overlay button |
+| Height elevation overlay | Press `H` |
+| Soil type overlay | Press `S` |
+| Learned RNN residual cost overlay | Press `L` |
 
 ---
 
-## 🔬 How It Works
+## Lunar DEM Data
 
-### 1. Bekker-Wong Terramechanics (`lunar_physics.py`)
+A real lunar DEM (`data/dem.tif`, ~6.4 MB) is included in the repository so the project runs out of the box and deploys cleanly on Render.
 
-Models how rover wheels interact with lunar regolith under 1/6th Earth gravity. Computes:
-- **Sinkage depth** (how deep wheels sink into soil)
-- **Slip ratio** (wheel spinning without forward movement)
-- **Traversal cost** (combined physics-based navigation difficulty)
+To test or swap in your own regional GeoTIFF DEM (e.g., from the [USGS Astrogeology Astropedia Catalog](https://astrogeology.usgs.gov/search)), validate it first:
 
-Three soil classes based on Apollo mission data:
+```bash
+python check_dem.py path/to/your_dem.tif
+```
 
-| Soil | Cohesion | Friction Angle | Location |
-|---|---|---|---|
-| SOFT | 0.2 kPa | 30° | Crater rims, dust traps |
-| MEDIUM | 0.5 kPa | 38° | Standard regolith plains |
-| FIRM | 1.0 kPa | 45° | Compacted basin floors |
-
-### 2. Online GRU RNN (`terrain_rnn.py`)
-
-A pure-NumPy Gated Recurrent Unit that runs **entirely on-device** (no PyTorch/TensorFlow needed). It:
-- Learns the *difference* between physics-predicted cost and actually-observed cost
-- Updates its weights every telemetry tick via online SGD
-- Replays past experiences every 50 ticks for stability
-
-This allows the rover to **adapt to unexpected terrain** (sub-surface rocks, unmodeled dust patches) in real time.
-
-### 3. A\* Pathfinding (`pathfinding.py`)
-
-Standard A\* over the 128×128 cost grid where:
-- Cost = Bekker-Wong traversal cost (blended with RNN correction)
-- Slopes > 25° → `cost = ∞` (completely blocked)
-- Emergency replanning tightens slope limit to 15° for a safer route
-
-### 4. Anomaly Detection (`anomaly_detector.py`)
-
-Random Forest Classifier monitors incoming telemetry and flags:
-- `MOTOR_OVERHEAT` → wheel temp > 75°C
-- `BATTERY_DRAIN_CRITICAL` → >3% voltage drop/min
-- `COMMS_DROPOUT` → signal < 15%
-- `TILT_HAZARD` → chassis tilt > 30°
-
-### 5. AI Agent (`agent.py`)
-
-When an anomaly fires, the NVIDIA NIM agent (LLaMA-3.3-70B) is invoked with tools:
-- `get_telemetry_window()` — inspect sensor history
-- `get_terrain_info()` — query slope/soil at current position
-- `trigger_replan()` — recompute safer A\* path
-- `set_system_mode()` — switch rover mode (COOL_DOWN, HIBERNATION, etc.)
-- `get_mission_log()` — review past anomaly events
-
-If the NVIDIA API is unavailable, a deterministic rule-based fallback agent handles decisions locally.
+If `data/dem.tif` is removed or `DEM_PATH` points to a missing file, the backend automatically generates a synthetic crater DEM inside `backend/test_data/`.
 
 ---
 
-## 🎮 Frontend Controls
+## Deployment (Render)
 
-### 3D Terrain Viewer (`terrain.html`)
+This repository includes a [`render.yaml`](render.yaml) blueprint defining two services:
 
-| Action | How |
-|---|---|
-| **Set rover goal** | Double-click anywhere on the terrain mesh |
-| **Rotate view** | Click + drag |
-| **Zoom** | Scroll wheel |
-| **Pan** | Right-click + drag |
-| **Elevation mode** | Press `H` key |
-| **Slope heatmap** | Press `S` key |
-| **Learned traversability** | Press `L` key |
+1. **`pragyan-backend`** — Python `3.11.9` web service (`rootDir: backend`), runs `uvicorn main:app --host 0.0.0.0 --port $PORT` with health check at `/api/status`.
+2. **`pragyan-frontend`** — Static site (`rootDir: code`), builds with `npm ci && npm run build` and publishes `dist`.
 
-The HUD overlays show:
-- **Wheel Slip %** (live)
-- **Soil Zone** (SOFT / MEDIUM / FIRM)
-- **Sinkage Depth** (cm)
-- **RNN Residual Correction** (Δc)
-- **RNN Accuracy Improvement** (%)
-
-### Fault Injection (Dashboard)
-
-Use the fault injection buttons on the dashboard to simulate:
-- 🔥 Motor temperature spike
-- 🔋 Battery drain
-- 📡 Comms dropout
-
-Each fault triggers the anomaly detector → FDIR system → AI agent autonomously responds.
+Set `NVIDIA_API_KEY` (optional) on the backend and `VITE_API_URL` (your backend's public URL) on the frontend in the Render dashboard.
 
 ---
 
-## 🛠️ Tech Stack
+## Further Documentation
 
-### Backend
-| Technology | Use |
-|---|---|
-| **Python 3.10+** | Core language |
-| **FastAPI** | REST API + WebSocket server |
-| **Uvicorn** | ASGI server |
-| **Rasterio** | GeoTIFF DEM file loading |
-| **NumPy** | Physics engine + GRU RNN |
-| **Scikit-learn** | Random Forest anomaly detector |
-| **SciPy** | Spatial interpolation |
-| **OpenAI SDK** | NVIDIA NIM API client |
-
-### Frontend
-| Technology | Use |
-|---|---|
-| **React 19** | UI framework |
-| **Vite 8** | Build tool + dev server |
-| **Three.js** | 3D terrain visualization |
-| **Recharts** | Live telemetry charts |
-| **Lucide React** | Icons |
-| **Vanilla CSS** | Styling |
+- [`SYSTEM_ARCHITECTURE_AND_MODELS.md`](SYSTEM_ARCHITECTURE_AND_MODELS.md) — Detailed mathematical formulation of Bekker-Wong terramechanics, GRU equations, and DEM processing
+- [`ml/README.md`](ml/README.md) — Notes on telemetry fault modeling and anomaly data
 
 ---
 
-## ⚙️ Team Notes & Configuration
+## Contributing
 
-### Tuning the Rover
-
-| Parameter | Location | Default | Effect |
-|---|---|---|---|
-| `max_traversable_slope` | `dem_processor.py` | `25°` | Lower → more terrain blocked → more dramatic rerouteing |
-| `GRID_SIZE` | `main.py` env var | `128` | Higher → more detail but slower (only useful with high-res DEM) |
-| Telemetry rate | `main.py` → `asyncio.sleep()` | `1.0 sec` | Adjust rover speed |
-| Replay interval | `main.py` | `50 ticks` | RNN experience replay frequency |
-
-### Environment Variables
-
-| Variable | Default | Description |
-|---|---|---|
-| `DEM_PATH` | `../data/dem.tif` | Path to DEM GeoTIFF file |
-| `GRID_SIZE` | `128` | Heightmap resolution |
-| `NVIDIA_API_KEY` | (none) | NVIDIA NIM API key for AI agent |
-
-### Important Notes
-
-- **CORS** is set to `allow_origins=["*"]` for dev convenience — **do not deploy this to production** without restricting origins.
-- The backend automatically falls back to a synthetic crater DEM if `data/dem.tif` is missing.
-- The AI agent falls back to a deterministic rule engine if the NVIDIA API is unavailable or times out (3s timeout).
-- `data/dem.tif` is excluded from git (in `.gitignore`) because it can be hundreds of MB. Team members must each download the DEM manually.
-
----
-
-## 📖 Further Reading
-
-- [SYSTEM_ARCHITECTURE_AND_MODELS.md](./SYSTEM_ARCHITECTURE_AND_MODELS.md) — Full mathematical specification: Bekker-Wong equations, GRU math, cost grid formulas
-- [USGS Astrogeology Moon LRO LOLA DEM](https://astrogeology.usgs.gov/search/map/moon_lro_lola_dem_118m) — Primary DEM data source
-- [USGS Astropedia Search](https://astrogeology.usgs.gov/search) — Browse all available lunar DEMs
-- [NVIDIA NIM API](https://build.nvidia.com) — Free LLM inference API used by the AI agent
-- [LRO LOLA Mission Overview](https://lunar.gsfc.nasa.gov/lola/) — NASA LOLA instrument background
-
----
-
-## 👥 Contributing
-
-1. Fork the repo
-2. Create a feature branch: `git checkout -b feature/my-feature`
-3. Commit changes: `git commit -m "Add my feature"`
-4. Push to branch: `git push origin feature/my-feature`
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit your changes: `git commit -m "Add your feature"`
+4. Push to the branch: `git push origin feature/your-feature`
 5. Open a Pull Request
 
 ---
 
-<div align="center">
+## License
 
-**Built with ❤️ for Smart India Hackathon 2026**  
-🚀 *Advancing autonomous lunar rover technology*
-
-</div>
+This project is licensed under the [MIT License](LICENSE).
