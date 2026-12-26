@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: pragyan-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/status
+    envVars:
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: GRID_SIZE
+        value: "128"
+
+  - type: web
+    name: pragyan-frontend
+    runtime: static
+    rootDir: code
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false

@@ -43,10 +43,16 @@ app = FastAPI(title="Mission Copilot - Telemetry Service")
 # ── DEM setup ─────────────────────────────────────────────────────────────────
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DEM_PATH = os.environ.get("DEM_PATH", os.path.join(PROJECT_ROOT, "data", "dem.tif"))
-FALLBACK_DEM_PATH = os.path.join(PROJECT_ROOT, "test_data", "synthetic_crater_dem.tif")
+FALLBACK_DEM_PATH = os.path.join(os.path.dirname(__file__), "test_data", "synthetic_crater_dem.tif")
 GRID_SIZE = int(os.environ.get("GRID_SIZE", "128"))
 
-active_dem_path = DEM_PATH if os.path.exists(DEM_PATH) else FALLBACK_DEM_PATH
+if os.path.exists(DEM_PATH):
+    active_dem_path = DEM_PATH
+else:
+    if not os.path.exists(FALLBACK_DEM_PATH):
+        from generate_test_dem import generate_synthetic_crater
+        generate_synthetic_crater(size=512, output_path=FALLBACK_DEM_PATH)
+    active_dem_path = FALLBACK_DEM_PATH
 dem = DEMProcessor(active_dem_path, grid_size=GRID_SIZE)
 print(f"[startup] Loaded DEM from: {active_dem_path} (grid {GRID_SIZE}x{GRID_SIZE})")
 

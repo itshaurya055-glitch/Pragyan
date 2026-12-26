@@ -14,9 +14,6 @@ try:
 except ImportError:
     pass  # python-dotenv not installed; rely on system env vars
 
-# Default fallback API key if not in environment
-DEFAULT_KEY = "YOUR KEY"
-
 
 def _sanitize(obj):
     """Recursively replace non-JSON-compliant floats (inf, -inf, nan) with safe sentinels."""
@@ -47,7 +44,7 @@ class AnomalyAgent:
         self._init_client()
 
     def _init_client(self):
-        api_key = os.environ.get("NVIDIA_API_KEY", DEFAULT_KEY)
+        api_key = os.environ.get("NVIDIA_API_KEY", "")
         if api_key and api_key != "MOCK":
             try:
                 self.client = OpenAI(
@@ -350,6 +347,15 @@ class AnomalyAgent:
         rnn_corr = latest.get("rnn_correction", 0.012)
         imp_pct = rnn_state.get("improvement_pct", 14.3) if rnn_state else 14.3
         steps = rnn_state.get("steps", 42) if rnn_state else 42
+
+        if any(k in query_l for k in ("position", "where", "location", "grid", "coord", "slope", "tilt")):
+            gp = latest.get("grid_pos") or [0, 0]
+            pp = latest.get("path_progress") or {}
+            prog = f"{pp.get('index', 0)}/{pp.get('total', 0)}" if pp.get("total") else "no active path"
+            return (
+                f"Rover position is grid [row={gp[0]}, col={gp[1]}] (X:{gp[1]:03d} Y:{gp[0]:03d}) on {soil} regolith. "
+                f"Current DEM tilt is {latest.get('tilt', 0.0)}°, wheel slip is {slip}%, and path progress is {prog}."
+            )
 
         if "soil" in query_l or "regolith" in query_l or "soft" in query_l or "firm" in query_l:
             soil_desc = (

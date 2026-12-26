@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" rx="28" fill="#0e2824" />
+  <g transform="translate(0 24)" stroke="#3fdec9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Antenna & mast -->
+    <line x1="36" y1="34" x2="28" y2="12" />
+    <circle cx="28" cy="11" r="4" />
+    <!-- Chassis -->
+    <rect x="28" y="34" width="60" height="14" rx="4" />
+    <!-- Solar deck -->
+    <line x1="34" y1="34" x2="86" y2="26" />
+    <!-- Rocker-bogie suspension -->
+    <path d="M36 48 L24 58 M58 48 L58 60 M80 48 L96 58" />
+    <!-- Wheels -->
+    <circle cx="24" cy="58" r="8" />
+    <circle cx="58" cy="60" r="8" />
+    <circle cx="96" cy="58" r="8" />
+  </g>
+</svg>

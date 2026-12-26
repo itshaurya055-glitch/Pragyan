@@ -1,0 +1,14 @@
+{
+  "title": "Pragyan",
+  "icons": {
+    "icon": "/favicon.svg"
+  },
+  "description": "An interactive lunar rover mission-control scene for operators to monitor position, tilt, terrain, wheel slip, and system status at a glance.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
